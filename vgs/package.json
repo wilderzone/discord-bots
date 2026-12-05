@@ -1,0 +1,16 @@
+{
+	"name": "vgs",
+	"version": "0.1.0",
+	"description": "",
+	"license": "MIT",
+	"author": "Giga",
+	"type": "module",
+	"main": "index.ts",
+	"scripts": {
+		"start": "node --env-file=.env src/index.ts"
+	},
+	"dependencies": {
+		"@wilderzone/vgs": "^1.2.0",
+		"discord.js": "^14.28.1"
+	}
+}
