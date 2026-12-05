@@ -7,7 +7,7 @@ if (!token) throw new Error('Discord token not found.');
 
 const cdn = 'https://cdn.wilderzone.org/ta/voicepacks/SoldierMale02';
 const config = 'https://wilderzone.org/vgs/options.json';
-const emoji = '🔊';
+const emoji = '1578909285851594803';
 const filter = /\b[av][a-z0-9]{1,4}\b/ig;
 const client = new Client({
 	intents: [
@@ -80,7 +80,7 @@ client.on(Events.MessageCreate, async (message) => {
 client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	if (!enabled) return;
 	if (user.bot) return;
-	if (reaction.emoji.name !== emoji) return;
+	if (reaction.emoji.id !== emoji) return;
 
 	try {
 		if (reaction.partial) await reaction.fetch();
