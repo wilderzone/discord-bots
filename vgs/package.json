@@ -12,5 +12,8 @@
 	"dependencies": {
 		"@wilderzone/vgs": "^1.2.0",
 		"discord.js": "^14.28.1"
+	},
+	"devDependencies": {
+		"typescript": "^7.0.2"
 	}
 }
