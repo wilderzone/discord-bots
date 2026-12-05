@@ -43,7 +43,7 @@ client.once(Events.ClientReady, async (readyClient) => {
 		if (!('V' in options)) throw new Error('Failed to fetch available options.');
 		vgs = new VGS({ timeout: 0, trigger: ['V', 'A'], options });
 		enabled = true;
-		console.log(`Ready! Logged in as ${readyClient.user.tag}.`);
+		console.info(`Ready! Logged in as ${readyClient.user.tag}.`);
 	} catch (error) {
 		enabled = false;
 		console.error(error);
@@ -56,7 +56,7 @@ client.on(Events.MessageCreate, async (message) => {
 
 	const matches = parseMessage(message.content);
 	if (!matches?.length) return;
-	console.log(`Found ${matches.length} commands:`, matches.map(match => match.command));
+	console.info(`Found ${matches.length} commands:`, matches.map(match => match.command));
 
 	try {
 		await message.react(emoji);
@@ -85,8 +85,7 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	if (!reaction.message.content) return;
 	const matches = parseMessage(reaction.message.content);
 	if (!matches?.length) return;
-
-	console.log(`${user.id} requested:`, matches.map(match => match.command));
+	console.info(`${user.id} requested:`, matches.map(match => match.command));
 
 	try {
 		const files = matches.map(commandToFile);
