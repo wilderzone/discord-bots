@@ -1,19 +1,40 @@
-import { Client, Events, GatewayIntentBits } from 'discord.js';
-import { VGS } from '@wilderzone/vgs';
+import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
+import { VGS, type VGSMatch } from '@wilderzone/vgs';
 
 const token = process.env.DISCORD_TOKEN;
+const cdn = 'https://cdn.wilderzone.org/ta/voicepacks/SoldierMale02';
 const config = 'https://wilderzone.org/vgs/options.json';
+const emoji = '🔊';
 const filter = /\b[av][a-z0-9]{1,4}\b/ig;
 const client = new Client({
 	intents: [
 		GatewayIntentBits.Guilds,
 		GatewayIntentBits.GuildMessages,
+		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.MessageContent,
+	],
+	partials: [
+		Partials.Channel,
+		Partials.Message,
+		Partials.Reaction,
 	],
 });
 
 let enabled = false;
 let vgs: VGS | undefined;
+
+function parseMessage(message: string): VGSMatch[] {
+	const filtered = message.match(filter) ?? [];
+	const matched = filtered.map(match => vgs?.parse(match)).filter(match => !!match);
+	return matched;
+}
+
+function commandToFile(command: VGSMatch): { attachment: string, name: string } {
+	return {
+		attachment: `${cdn}/${command.file}.ogg`,
+		name: `${command.command}.ogg`,
+	};
+}
 
 client.once(Events.ClientReady, async (readyClient) => {
 	try {
@@ -33,10 +54,50 @@ client.on(Events.MessageCreate, async (message) => {
 	if (!enabled) return;
 	if (message.author.bot) return;
 
-	const matches = message.content.match(filter);
-	const parsed = matches?.map(match => vgs?.parse(match)).filter(match => !!match);
-	if (!parsed?.length) return;
-	console.log(`Found ${parsed.length} commands:`, parsed.map(command => command.command));
+	const matches = parseMessage(message.content);
+	if (!matches?.length) return;
+	console.log(`Found ${matches.length} commands:`, matches.map(match => match.command));
+
+	try {
+		await message.react(emoji);
+	} catch (error) {
+		console.error(`Failed to react to message ${message.id}:`, error);
+		return;
+	}
+});
+
+client.on(Events.MessageReactionAdd, async (reaction, user) => {
+	if (!enabled) return;
+	if (user.bot) return;
+	if (reaction.emoji.name !== emoji) return;
+
+	try {
+		if (reaction.partial) await reaction.fetch();
+		if (reaction.message.partial) await reaction.message.fetch();
+	} catch (error) {
+		console.error('Failed to fetch reaction/message:', error);
+		return;
+	}
+
+	// Skip messages the bot didn't previously add a reaction to.
+	if (!reaction.me) return;
+
+	if (!reaction.message.content) return;
+	const matches = parseMessage(reaction.message.content);
+	if (!matches?.length) return;
+
+	console.log(`${user.id} requested:`, matches.map(match => match.command));
+
+	try {
+		const files = matches.map(commandToFile);
+		await reaction.message.reply({
+			files: files.slice(0, 10),               // Discord's per-message attachment limit.
+			allowedMentions: { repliedUser: false }, // Don't ping the original poster.
+		});
+	} catch (error) {
+		console.error('Failed to reply:', error);
+		return;
+	}
 });
 
 client.login(token);
