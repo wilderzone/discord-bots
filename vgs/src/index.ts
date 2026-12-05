@@ -1,5 +1,6 @@
 import { Client, Events, GatewayIntentBits, Message, Partials } from 'discord.js';
 import { VGS, type VGSMatch } from '@wilderzone/vgs';
+import { replyWithAttachments, type VGSFile } from './attachment.ts';
 import { replyWithVoiceClip } from './voice-message.ts';
 
 const token = process.env.DISCORD_TOKEN;
@@ -9,6 +10,7 @@ const cdn = 'https://cdn.wilderzone.org/ta/voicepacks/SoldierMale02';
 const config = 'https://wilderzone.org/vgs/options.json';
 const emoji = '1578909285851594803';
 const filter = /\b[av][a-z0-9]{1,4}\b/ig;
+const maxAudioClips = 5;
 const client = new Client({
 	intents: [
 		GatewayIntentBits.Guilds,
@@ -32,19 +34,11 @@ function parseMessage(message: string): VGSMatch[] {
 	return matched;
 }
 
-function commandToFile(command: VGSMatch): { attachment: string, name: string } {
+function commandToFile(command: VGSMatch): VGSFile {
 	return {
 		attachment: `${cdn}/${command.file}.ogg`,
 		name: `${command.file}.ogg`,
 	};
-}
-
-async function replyWithAttachment(message: Message<boolean>, matches: VGSMatch[]): Promise<void> {
-	const files = matches.map(commandToFile);
-	await message.reply({
-		files: files.slice(0, 10),               // Discord's per-message attachment limit.
-		allowedMentions: { repliedUser: false }, // Don't ping the original poster.
-	});
 }
 
 client.once(Events.ClientReady, async (readyClient) => {
@@ -97,16 +91,16 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	const message = reaction.message as Message<boolean>;
 	const matches = parseMessage(message.content);
 	if (!matches?.length) return;
+	const files = matches.map(commandToFile).slice(0, maxAudioClips);
 	console.info(`${user.id} requested:`, matches.map(match => match.command));
 
 	try {
-		const file = commandToFile(matches[0]);
-		await replyWithVoiceClip(message, file.attachment, file.name);
+		await replyWithVoiceClip(message, files);
 	} catch (error) {
 		console.error('Voice message failed, falling back to attachment:', error);
 
 		try {
-			await replyWithAttachment(message, matches);
+			await replyWithAttachments(message, files);
 		} catch (error) {
 			console.error('Failed to reply:', error);
 			return;
