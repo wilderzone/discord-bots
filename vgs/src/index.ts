@@ -2,6 +2,8 @@ import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
 import { VGS, type VGSMatch } from '@wilderzone/vgs';
 
 const token = process.env.DISCORD_TOKEN;
+if (!token) throw new Error('Discord token not found.');
+
 const cdn = 'https://cdn.wilderzone.org/ta/voicepacks/SoldierMale02';
 const config = 'https://wilderzone.org/vgs/options.json';
 const emoji = '🔊';
