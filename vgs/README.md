@@ -1,6 +1,8 @@
 # VGS-o-matic
 Detects VGS commands in Discord messages and plays the associated voice line.
 
+![An example of a VGS command being detected in a chat message](./assets/reaction-example.png)
+
 
 ## Commands
 
