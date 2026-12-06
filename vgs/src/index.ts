@@ -3,13 +3,15 @@ import { VGS, type VGSMatch, type VGSOption } from '@wilderzone/vgs';
 import { replyWithAttachments, type VGSFile } from './attachment.ts';
 import { registerCommands } from './command.ts';
 import { startStatusServer, status } from './status.ts';
+import { getUserPack, setUserPack } from './user-packs.ts';
 import { replyWithVoiceClip } from './voice-message.ts';
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Discord token not found.');
 
-const cdn = 'https://cdn.wilderzone.org/ta/voicepacks/SoldierMale02';
+const cdn = 'https://cdn.wilderzone.org/ta/voicepacks';
 const config = 'https://wilderzone.org/vgs/options.json';
+const packsConfig = 'https://wilderzone.org/vgs/packs.json';
 const site = 'https://wilderzone.org/vgs';
 const emoji = '1578909285851594803';
 const filter = /\b[av][a-z0-9]{1,4}\b/ig;
@@ -29,6 +31,8 @@ const client = new Client({
 });
 
 let autocompleteLines: Array<VGSAutocompleteLine> = [];
+let packs: Array<VGSPack> = [];
+let defaultPack = 'SoldierMale02';
 let vgs: VGS | undefined;
 
 interface VGSAutocompleteLine {
@@ -36,6 +40,12 @@ interface VGSAutocompleteLine {
 	phrase?: string;  // "Shazbot!"
 	category: string; // "Global"
 	search: string;   // Lowercase text to match against.
+}
+
+interface VGSPack {
+	name: string;      // "Medium Armor"
+	pack: string;      // "SoldierMale02" (the pack's folder on the CDN)
+	default?: boolean;
 }
 
 function parseMessage(message: string): VGSMatch[] {
@@ -52,9 +62,15 @@ function buildAutocompleteLines(options: Record<string, VGSOption>): Array<VGSAu
 	});
 }
 
-function commandToFile(command: VGSMatch): VGSFile {
+/** The voice pack a user has chosen, or the default if they haven't chosen one (or it no longer exists). */
+function packFor(userId: string): string {
+	const chosen = packs.find(pack => pack.pack === getUserPack(userId));
+	return chosen?.pack ?? defaultPack;
+}
+
+function commandToFile(command: VGSMatch, pack: string): VGSFile {
 	return {
-		attachment: `${cdn}/${command.file}.ogg`,
+		attachment: `${cdn}/${pack}/${command.file}.ogg`,
 		name: `${command.file}.ogg`,
 	};
 }
@@ -64,8 +80,13 @@ client.once(Events.ClientReady, async (readyClient) => {
 		const response = await fetch(config);
 		const options = await response.json();
 		if (!('V' in options)) throw new Error('Failed to fetch available options.');
+		const packsResponse = await fetch(packsConfig);
+		const packList = await packsResponse.json();
+		if (!Array.isArray(packList) || !packList.length) throw new Error('Failed to fetch available voice packs.');
 		vgs = new VGS({ timeout: 0, trigger: ['V', 'A'], options });
 		autocompleteLines = buildAutocompleteLines(options);
+		packs = packList;
+		defaultPack = (packs.find(pack => pack.default) ?? packs[0]).pack;
 		await registerCommands(readyClient);
 		status.alive = true;
 		console.info(`Ready! Logged in as ${readyClient.user.tag}.`);
@@ -111,8 +132,10 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	const message = reaction.message as Message<boolean>;
 	const matches = parseMessage(message.content);
 	if (!matches?.length) return;
-	const files = matches.map(commandToFile).slice(0, maxAudioClips);
-	console.info(`${user.id} requested:`, matches.map(match => match.command));
+	// Play the lines in the voice pack chosen by whoever sent the message.
+	const pack = packFor(message.author.id);
+	const files = matches.map(match => commandToFile(match, pack)).slice(0, maxAudioClips);
+	console.info(`${user.id} requested (${pack}):`, matches.map(match => match.command));
 
 	try {
 		await replyWithVoiceClip(message, files);
@@ -130,8 +153,13 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
 	if (interaction.isAutocomplete()) {
-		if (interaction.commandName === 'vgs') {
-			await autocompleteVgs(interaction);
+		switch (interaction.commandName) {
+			case 'vgs':
+				await autocompleteVgs(interaction);
+				break;
+			case 'pack':
+				await autocompletePack(interaction);
+				break;
 		}
 		return;
 	}
@@ -152,6 +180,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
 					break;
 				case 'vgs':
 					await handleVgs(interaction);
+					break;
+				case 'pack':
+					await handlePack(interaction);
 					break;
 			}
 		} catch (error) {
@@ -180,7 +211,24 @@ async function handleVgs(interaction: ChatInputCommandInteraction): Promise<void
 
 	await interaction.deferReply(); // Show "Bot is thinking…" to allow more time for processing.
 	await interaction.editReply({
-		files: [commandToFile(parsed)],
+		files: [commandToFile(parsed, packFor(interaction.user.id))],
+	});
+}
+
+async function handlePack(interaction: ChatInputCommandInteraction): Promise<void> {
+	const value = interaction.options.getString('pack', true);
+	// Accept the pack's folder (picked from autocomplete) or its name (typed out by hand).
+	const query = value.trim().toLowerCase();
+	const pack = packs.find(pack => pack.pack.toLowerCase() === query || pack.name.toLowerCase() === query);
+	if (!pack) {
+		await interaction.reply({ content: `\`${value}\` isn't a voice pack.`, flags: MessageFlags.Ephemeral });
+		return;
+	}
+
+	setUserPack(interaction.user.id, pack.pack);
+	await interaction.reply({
+		content: `Your VGS lines will now play from the **${pack.name}** voice pack.`,
+		flags: MessageFlags.Ephemeral,
 	});
 }
 
@@ -204,6 +252,19 @@ async function autocompleteVgs(interaction: AutocompleteInteraction) {
 		);
 	} catch (error) {
 		// Usually means it took longer than 3 seconds, or the user kept typing. Safe to ignore.
+		console.warn('Autocomplete response failed:', error);
+	}
+}
+
+async function autocompletePack(interaction: AutocompleteInteraction) {
+	const query = interaction.options.getFocused().trim().toLowerCase();
+	const results = packs.filter(pack => pack.name.toLowerCase().includes(query));
+
+	try {
+		await interaction.respond(
+			results.slice(0, 25).map(pack => ({ name: pack.name, value: pack.pack })),
+		);
+	} catch (error) {
 		console.warn('Autocomplete response failed:', error);
 	}
 }

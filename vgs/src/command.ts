@@ -18,6 +18,15 @@ const commands = [
 			.setRequired(true)
 			.setAutocomplete(true)
 		),
+	new SlashCommandBuilder()
+		.setName('pack')
+		.setDescription('Choose your voice pack')
+		.addStringOption(option => option
+			.setName('pack')
+			.setDescription('The voice pack')
+			.setRequired(true)
+			.setAutocomplete(true)
+		),
 ];
 
 export async function registerCommands(readyClient: Client<true>): Promise<void> {

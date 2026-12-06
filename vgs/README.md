@@ -16,5 +16,9 @@ Returns a link to the online VGS player (https://wilderzone.org/vgs).
 Directly invoke a voice line.
 
 
+### Voice packs
+You can choose the voice pack that your VGS lines play in with `/pack`. Each choice is saved to `data/user-packs.json`, so it survives a restart of the bot. Retain this file when redeploying.
+
+
 ## Status
 You can check the status of the bot over HTTP by visiting `http://localhost:3000/status`. This will return `200` if the bot is up and running, or `500` if the bot is down.
