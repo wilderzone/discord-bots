@@ -1,6 +1,7 @@
 import { Client, Events, GatewayIntentBits, Message, Partials } from 'discord.js';
 import { VGS, type VGSMatch } from '@wilderzone/vgs';
 import { replyWithAttachments, type VGSFile } from './attachment.ts';
+import { startStatusServer, status } from './status.ts';
 import { replyWithVoiceClip } from './voice-message.ts';
 
 const token = process.env.DISCORD_TOKEN;
@@ -25,7 +26,6 @@ const client = new Client({
 	],
 });
 
-let enabled = false;
 let vgs: VGS | undefined;
 
 function parseMessage(message: string): VGSMatch[] {
@@ -47,16 +47,16 @@ client.once(Events.ClientReady, async (readyClient) => {
 		const options = await response.json();
 		if (!('V' in options)) throw new Error('Failed to fetch available options.');
 		vgs = new VGS({ timeout: 0, trigger: ['V', 'A'], options });
-		enabled = true;
+		status.alive = true;
 		console.info(`Ready! Logged in as ${readyClient.user.tag}.`);
 	} catch (error) {
-		enabled = false;
+		status.alive = false;
 		console.error(error);
 	}
 });
 
 client.on(Events.MessageCreate, async (message) => {
-	if (!enabled) return;
+	if (!status.alive) return;
 	if (message.author.bot) return;
 
 	const matches = parseMessage(message.content);
@@ -72,7 +72,7 @@ client.on(Events.MessageCreate, async (message) => {
 });
 
 client.on(Events.MessageReactionAdd, async (reaction, user) => {
-	if (!enabled) return;
+	if (!status.alive) return;
 	if (user.bot) return;
 	if (reaction.emoji.id !== emoji) return;
 
@@ -108,4 +108,5 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	}
 });
 
+startStatusServer();
 client.login(token);
