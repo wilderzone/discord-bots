@@ -167,9 +167,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
 	if (interaction.isChatInputCommand()) {
 		try {
 			switch (interaction.commandName) {
-				case 'ping':
+				case 'status':
 					await interaction.reply({
-						content: 'Pong',
+						content: 'Online',
 						flags: MessageFlags.Ephemeral,
 					});
 					break;

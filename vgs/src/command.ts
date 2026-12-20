@@ -4,8 +4,8 @@ const DEV = process.env.DEV;
 
 const commands = [
 	new SlashCommandBuilder()
-		.setName('ping')
-		.setDescription('Check the VGS-o-matic bot is alive'),
+		.setName('status')
+		.setDescription('Check if the VGS-o-matic bot is online'),
 	new SlashCommandBuilder()
 		.setName('link')
 		.setDescription('Get a link to the online VGS player'),

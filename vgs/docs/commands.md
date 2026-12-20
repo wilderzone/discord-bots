@@ -12,4 +12,4 @@ VGS-o-matic also features a few "[slash commands](https://support-apps.discord.c
 | `/pack`   | Select the voice pack to use. This setting is individual to each user.                      |
 | `/help`   | Returns a link to the [VGS-o-matic documentation](https://wilderzone.org/docs/vgs-o-matic). |
 | `/link`   | Returns a link to the [online VGS player](https://wilderzone.org/vgs).                      |
-| `/ping`   | Simply checks if the bot is running. If so, it will reply with "Pong".                      |
+| `/status` | Simply checks if the bot is running. If so, it will reply with "Online".                    |

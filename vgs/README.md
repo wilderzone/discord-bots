@@ -8,8 +8,8 @@ Detects VGS commands in Discord messages and plays the associated voice line.
 
 ## Commands
 
-### Ping
-Simply checks if the bot is running. If so, it will reply with "Pong".
+### Status
+Simply checks if the bot is running. If so, it will reply with "Online".
 
 
 ### Link
