@@ -37,7 +37,8 @@ export function createLogFile(): void {
  * @param content The message content.
  */
 export function log(level: typeof LogLevel.Info | typeof LogLevel.Warning | typeof LogLevel.Error, ...content: any[]): void {
-	method[level](header[level], ...content);
-	const line = `${header[level]} ${content.join(' ')}\n`;
+	const timestamp = new Date().toISOString();
+	method[level](timestamp, header[level], ...content);
+	const line = `${timestamp} ${header[level]} ${content.join(' ')}\n`;
 	appendFileSync(file, line);
 }
