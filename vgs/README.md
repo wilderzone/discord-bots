@@ -29,4 +29,4 @@ Returns a link to the VGS-o-matic documentation (https://wilderzone.org/docs/vgs
 
 
 ## Status
-You can check the status of the bot over HTTP by visiting `http://localhost:3000/status`. This will return `200` if the bot is up and running, or `500` if the bot is down.
+You can check the status of the bot over HTTP by visiting `http://localhost:5442/status`. This will return `200` if the bot is up and running, or `500` if the bot is down.

@@ -2,7 +2,7 @@ import http from 'node:http';
 import { log, LogLevel } from './log.ts';
 
 const hostname = 'localhost';
-const port = 3000;
+const port = 5442;
 
 export const status = {
 	alive: false,
