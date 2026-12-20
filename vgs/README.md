@@ -1,7 +1,9 @@
 # VGS-o-matic
 Detects VGS commands in Discord messages and plays the associated voice line.
 
-![An example of a VGS command being detected in a chat message](./assets/reaction-example.png)
+[Try it out](https://discord.gg/dd8JgzJ) • [Add it to your server](https://discord.com/oauth2/authorize?client_id=1578694758837133394) • [Learn more](https://wilderzone.org/docs/vgs-o-matic)
+
+![An example of a VGS command being detected in a chat message](./docs/assets/reaction-example.png)
 
 
 ## Commands
@@ -20,6 +22,10 @@ Directly invoke a voice line.
 
 ### Voice packs
 You can choose the voice pack that your VGS lines play in with `/pack`. Each choice is saved to `data/user-packs.json`, so it survives a restart of the bot. Retain this file when redeploying.
+
+
+### Help
+Returns a link to the VGS-o-matic documentation (https://wilderzone.org/docs/vgs-o-matic).
 
 
 ## Status
