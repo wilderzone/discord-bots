@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { log, LogLevel } from './log.ts';
 
 /*
  * Remembers which voice pack each user has chosen.
@@ -22,5 +23,5 @@ export function setUserPack(userId: string, pack: string): void {
 	userPacks[userId] = pack;
 	mkdirSync(directory, { recursive: true });
 	writeFileSync(file, JSON.stringify(userPacks, null, '\t'));
-	console.info(`Set pack preference for ${userId} to: ${pack}`);
+	log(LogLevel.Info, `Set pack preference for ${userId} to: ${pack}`);
 }

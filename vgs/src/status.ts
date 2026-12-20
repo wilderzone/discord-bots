@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { log, LogLevel } from './log.ts';
 
 const hostname = 'localhost';
 const port = 3000;
@@ -24,6 +25,6 @@ const server = http.createServer((request, response) => {
 
 export function startStatusServer(): void {
 	server.listen(port, hostname, () => {
-		console.info(`Status server running: http://${hostname}:${port}/status`);
+		log(LogLevel.Info, `Status server running: http://${hostname}:${port}/status`);
 	});
 }

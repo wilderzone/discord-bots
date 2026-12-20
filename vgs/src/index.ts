@@ -2,6 +2,7 @@ import { AutocompleteInteraction, ChatInputCommandInteraction, Client, Events, G
 import { VGS, type VGSMatch, type VGSOption } from '@wilderzone/vgs';
 import { replyWithAttachments, type VGSFile } from './attachment.ts';
 import { registerCommands } from './command.ts';
+import { createLogFile, log, LogLevel } from './log.ts';
 import { startStatusServer, status } from './status.ts';
 import { getUserPack, setUserPack } from './user-packs.ts';
 import { replyWithVoiceClip } from './voice-message.ts';
@@ -89,10 +90,10 @@ client.once(Events.ClientReady, async (readyClient) => {
 		defaultPack = (packs.find(pack => pack.default) ?? packs[0]).pack;
 		await registerCommands(readyClient);
 		status.alive = true;
-		console.info(`Ready! Logged in as ${readyClient.user.tag}.`);
+		log(LogLevel.Info, `Ready! Logged in as ${readyClient.user.tag}.`);
 	} catch (error) {
 		status.alive = false;
-		console.error(error);
+		log(LogLevel.Error, error);
 	}
 });
 
@@ -102,12 +103,12 @@ client.on(Events.MessageCreate, async (message) => {
 
 	const matches = parseMessage(message.content);
 	if (!matches?.length) return;
-	console.info(`Found ${matches.length} commands:`, matches.map(match => match.command));
+	log(LogLevel.Info, `Found ${matches.length} commands:`, matches.map(match => match.command));
 
 	try {
 		await message.react(emoji);
 	} catch (error) {
-		console.error(`Failed to react to message ${message.id}:`, error);
+		log(LogLevel.Error, `Failed to react to message ${message.id}:`, error);
 		return;
 	}
 });
@@ -121,7 +122,7 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 		if (reaction.partial) await reaction.fetch();
 		if (reaction.message.partial) await reaction.message.fetch();
 	} catch (error) {
-		console.error('Failed to fetch reaction/message:', error);
+		log(LogLevel.Error, 'Failed to fetch reaction/message:', error);
 		return;
 	}
 
@@ -135,17 +136,17 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
 	// Play the lines in the voice pack chosen by whoever sent the message.
 	const pack = packFor(message.author.id);
 	const files = matches.map(match => commandToFile(match, pack)).slice(0, maxAudioClips);
-	console.info(`${user.id} requested (${pack}):`, matches.map(match => match.command));
+	log(LogLevel.Info, `${user.id} requested (${pack}):`, matches.map(match => match.command));
 
 	try {
 		await replyWithVoiceClip(message, files);
 	} catch (error) {
-		console.error('Voice message failed, falling back to attachment:', error);
+		log(LogLevel.Error, 'Voice message failed, falling back to attachment:', error);
 
 		try {
 			await replyWithAttachments(message, files);
 		} catch (error) {
-			console.error('Failed to reply:', error);
+			log(LogLevel.Error, 'Failed to reply:', error);
 			return;
 		}
 	}
@@ -186,7 +187,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 					break;
 			}
 		} catch (error) {
-			console.error(error);
+			log(LogLevel.Error, error);
 			const reply = {
 				content: 'Something went wrong.',
 				flags: MessageFlags.Ephemeral
@@ -252,7 +253,7 @@ async function autocompleteVgs(interaction: AutocompleteInteraction) {
 		);
 	} catch (error) {
 		// Usually means it took longer than 3 seconds, or the user kept typing. Safe to ignore.
-		console.warn('Autocomplete response failed:', error);
+		log(LogLevel.Warning, 'Autocomplete response failed:', error);
 	}
 }
 
@@ -265,9 +266,10 @@ async function autocompletePack(interaction: AutocompleteInteraction) {
 			results.slice(0, 25).map(pack => ({ name: pack.name, value: pack.pack })),
 		);
 	} catch (error) {
-		console.warn('Autocomplete response failed:', error);
+		log(LogLevel.Warning, 'Autocomplete response failed:', error);
 	}
 }
 
+createLogFile();
 startStatusServer();
 client.login(token);
